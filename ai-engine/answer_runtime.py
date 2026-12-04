@@ -24,6 +24,7 @@ class AnswerRun:
         self.route = 'deterministic'
         self.model = None
         self.cache = 'not_used'
+        self.failure = None
 
     def check(self):
         if self.cancelled.is_set():
@@ -38,7 +39,7 @@ class AnswerRun:
         return {'requestId': self.id, 'timingsMs': {**self.timings,
                 'total': round((perf_counter()-self.started)*1000, 3)},
                 'modelMetrics': self.model_metrics, 'model': self.model,
-                'route': self.route, 'cache': self.cache}
+                'route': self.route, 'cache': self.cache, 'failure': self.failure}
 
     @contextmanager
     def scope(self):

@@ -44,6 +44,17 @@ class LogicalAnswerTests(unittest.TestCase):
         self.assertEqual(result['answerValidation'], 'source-linked-generation')
         self.assertEqual(result['answerSupport'][0]['source'], 1)
 
+    def test_required_claim_names_missing_from_prose_are_added_from_verified_literal(self):
+        self.path.write_text('def verify(token):\n    return jwt.decode(token, key, options={"require": ["exp", "sub"]})\n')
+        self.retrieval['results']=[self.item_for(self.path)]
+        reviewed={'addressed':True,'claims':[{'text':'verify decodes the token.', 'source':1,
+            'quote':'return jwt.decode(token, key, options={"require": ["exp", "sub"]})'}]}
+        with patch('answers.urlopen',return_value=model_reply(json.dumps(reviewed))):
+            result=answer_question(self.root,'Which claim names does verify require?',self.retrieval)
+        self.assertEqual(result['answerMode'],'local-llm')
+        self.assertIn('`exp`, `sub`',result['answer'])
+        self.assertEqual(len(result['answerSupport']),2)
+
     def test_behavior_question_with_explain_suffix_is_not_a_module_outline(self):
         self.item.update(name='service.py', reason='Requested file: service.py')
         with patch('answers.urlopen', return_value=model_reply(self.review())) as model:
@@ -56,7 +67,7 @@ class LogicalAnswerTests(unittest.TestCase):
 
     def test_simple_file_overviews_remain_deterministic(self):
         self.item.update(name='service.py', reason='Requested file: service.py')
-        for question in ('Explain service.py', 'What does service.py do?'):
+        for question in ('Outline service.py', 'Overview service.py'):
             with self.subTest(question=question), patch('answers.urlopen') as model:
                 result = answer_question(self.root, question, self.retrieval)
             model.assert_not_called()

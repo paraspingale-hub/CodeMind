@@ -28,7 +28,7 @@ export type CodeResult = { entityId: string; path: string; name: string; startLi
   callers: { name: string }[]; tests: { name: string }[]; docSectionId?: string; docKind?: string;
   retrievalMethods?: string[] };
 export type AnswerProgress = { type: 'stage'; stage: string } | { type: 'verified_evidence'; sources: { path: string; startLine: number; endLine: number }[] };
-export type SearchResult = { results: CodeResult[]; mode: string; warning: string | null; queryHash?: string; answer?: string; answerMode?: string; sessionId?: string; memoryStatus?: string; contextStatus?: string;
+export type SearchResult = { results: CodeResult[]; mode: string; warning: string | null; queryHash?: string; answer?: string; answerMode?: string; sessionId?: string; memoryStatus?: string; contextStatus?: string; contextTruncated?: boolean;
   diagnostics?: { requestId: string; model: string | null; route: string; cache: string; timingsMs: Record<string, number>; modelMetrics: Record<string, number | string> } };
 export type DocsStatus = { sectionCount: number; currentCount: number; staleCount: number; affectedCount: number; generatedCount: number };
 export type DocEvidence = { entityId: string; type: string; path: string; name: string; kind: string;

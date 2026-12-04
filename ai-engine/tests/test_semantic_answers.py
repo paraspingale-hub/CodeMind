@@ -151,14 +151,14 @@ class SemanticTests(unittest.TestCase):
         self.file.write_text('const api_key = "abcdefghijk-secret";\n')
         item = {'path': 'auth.ts', 'startLine': 1, 'endLine': 1,
                 'sourceHash': hashlib.sha256(self.file.read_bytes()).hexdigest(), 'reason': 'Exact match'}
-        with patch('answers.urlopen', return_value=model_reply('Local explanation.')) as model:
+        with patch('answers.urlopen', return_value=model_reply(json.dumps({'addressed': True, 'claims': [{'text': 'Local explanation.', 'source': 1, 'quote': 'const api_key = "[REDACTED]";'}]}))) as model:
             result = answer_question(str(self.root), 'explain', {'results': [item], 'warning': None, 'mode': 'lexical'})
         self.assertEqual(result['answerMode'], 'local-llm')
         sent = model.call_args.args[0]
         self.assertEqual(sent.full_url, 'http://127.0.0.1:11434/api/chat')
         self.assertNotIn('abcdefghijk-secret', sent.data.decode())
         self.assertIn('[REDACTED]', sent.data.decode())
-        self.assertNotIn('format', json.loads(sent.data))
+        self.assertEqual(json.loads(sent.data)['format'], 'json')
         self.assertEqual(result['answer'], 'Local explanation.\n\nSources:\n[1] auth.ts:1-1')
         self.assertEqual(result['citations'][0]['sourceHash'], item['sourceHash'])
 
@@ -166,7 +166,7 @@ class SemanticTests(unittest.TestCase):
         first = self.search('validateToken')['results'][0]
         second = {**first, 'startLine': 2, 'endLine': 2}
         retrieval = {'results': [first, first.copy(), second], 'warning': None, 'mode': 'lexical'}
-        with patch('answers.urlopen', return_value=model_reply('Explanation [1] [1] [999] with `items[1]`.')):
+        with patch('answers.urlopen', return_value=model_reply(json.dumps({'addressed': True, 'claims': [{'text': 'Explanation [1] [1] [999] with `items[1]`.', 'source': 1, 'quote': 'return token.length > 0;'}]}))):
             result = answer_question(str(self.root), 'explain', retrieval)
         self.assertEqual([item['id'] for item in result['citations']], [1, 2])
         self.assertEqual(len(result['results']), 2)
@@ -175,13 +175,13 @@ class SemanticTests(unittest.TestCase):
         self.assertIn('`items[1]`', explanation)
         self.assertEqual(sources, '[1] auth.ts:1-1\n[2] auth.ts:2-2')
 
-    def test_output_limit_keeps_readable_explanation_and_backend_sources(self):
+    def test_output_limit_discards_unvalidated_partial_explanation(self):
         retrieval = self.search('validateToken')
         with patch('answers.urlopen', return_value=model_reply('A partial explanation.', done_reason='length')):
             result = answer_question(str(self.root), 'explain', retrieval)
-        self.assertEqual(result['answerMode'], 'local-llm')
-        self.assertIn('Sources:\n[1] auth.ts:', result['answer'])
-        self.assertIn('output limit', result['warning'])
+        self.assertEqual(result['answerMode'], 'evidence')
+        self.assertNotIn('A partial explanation.', result['answer'])
+        self.assertIn('could not be grounded', result['warning'])
         self.assertNotIn('unavailable', result['warning'])
 
     def test_invalid_response_is_not_reported_as_offline(self):

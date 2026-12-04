@@ -52,6 +52,32 @@ class LatencyTests(unittest.TestCase):
         self.assertEqual(cold.cache, 'miss'); self.assertEqual(warm.cache, 'hit')
         self.assertEqual(warm.route, 'strong')
 
+    def test_span_response_uses_existing_validation_cache_and_rollback_identity(self):
+        review={'addressed':True,'claims':[{'text':'When enabled is false the function returns False.',
+                                         'support':'1:1-4'}]}
+        with patch('answers.model_digest',return_value='c'*64), patch('answers.urlopen',
+                side_effect=lambda *a,**kw:model_reply(json.dumps(review))) as call:
+            first,_=self.ask(); second,warm=self.ask()
+            self.assertEqual(call.call_count,1)
+            self.assertEqual(warm.cache,'hit')
+            self.assertEqual(first['answer'],second['answer'])
+            self.assertEqual(first['answerSupport'][0]['quote'],self.source.read_text().strip())
+            with patch.dict(os.environ,{'CODEMIND_SUPPORT_SPANS':'0'}), patch('answers.urlopen',
+                    return_value=model_reply(json.dumps(self.review))) as legacy:
+                _,run=self.ask()
+            self.assertEqual(legacy.call_count,1)
+            self.assertEqual(run.cache,'miss')
+
+    def test_unknown_span_cannot_publish_or_cache_an_explanation(self):
+        review={'addressed':True,'claims':[{'text':'Untrusted draft.','support':'2:1-4'}]}
+        with patch('answers.model_digest',return_value='c'*64),patch('answers.urlopen',
+                return_value=model_reply(json.dumps(review))) as call:
+            for _ in range(2):
+                result,_=self.ask()
+                self.assertEqual(result['answerMode'],'evidence')
+                self.assertNotIn('Untrusted draft',result['answer'])
+        self.assertEqual(call.call_count,2)
+
     def test_cache_identity_preferences_model_digest_and_policy_invalidate(self):
         with patch('answers.model_digest', return_value='c'*64) as digest, patch('answers.urlopen',
                 side_effect=lambda *a, **kw: model_reply(json.dumps(self.review))) as call:

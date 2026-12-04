@@ -1,0 +1,116 @@
+[
+  {
+    "id": "W01",
+    "title": "GitHub Copilot repository indexing",
+    "url": "https://docs.github.com/en/copilot/concepts/prompting-and-context/repository-indexing",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W02",
+    "title": "Sourcegraph Cody documentation",
+    "url": "https://sourcegraph.com/docs/cody",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W03",
+    "title": "Sourcegraph plan-change notice, 25 June 2025",
+    "url": "https://sourcegraph.com/blog/changes-to-cody-free-pro-and-enterprise-starter-plans",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W04",
+    "title": "Cursor security page, updated 25 August 2026",
+    "url": "https://cursor.com/security",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W05",
+    "title": "Current search documentation reached from Cursor indexing URL",
+    "url": "https://docs.grok.com/build/agents-window/agent/tools/search",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W06",
+    "title": "Current context-awareness page reached from Windsurf docs",
+    "url": "https://docs.devin.ai/desktop/context-awareness/overview",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W07",
+    "title": "Augment Context Services overview",
+    "url": "https://docs.augmentcode.com/context-services/overview",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W08",
+    "title": "Continue repository and license",
+    "url": "https://github.com/continuedev/continue",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W09",
+    "title": "Continue offline configuration guide",
+    "url": "https://docs.continue.dev/guides/running-continue-without-internet",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W10",
+    "title": "Continue codebase-awareness guide",
+    "url": "https://docs.continue.dev/guides/codebase-documentation-awareness",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W11",
+    "title": "Tabby project repository",
+    "url": "https://github.com/TabbyML/tabby",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W12",
+    "title": "Tabby Answer Engine documentation",
+    "url": "https://tabby.tabbyml.com/docs/administration/answer-engine/",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W13",
+    "title": "Aider repository map",
+    "url": "https://aider.chat/docs/repomap.html",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W14",
+    "title": "Aider repository and license",
+    "url": "https://github.com/Aider-AI/aider",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W15",
+    "title": "Cline overview",
+    "url": "https://docs.cline.bot/cline-overview",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W16",
+    "title": "Cline repository and license",
+    "url": "https://github.com/cline/cline",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W17",
+    "title": "OpenGrok project and license",
+    "url": "https://oracle.github.io/opengrok/",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W18",
+    "title": "OpenAI Codex product overview",
+    "url": "https://openai.com/codex/",
+    "access_date": "2026-12-04"
+  },
+  {
+    "id": "W19",
+    "title": "Anthropic Claude Code overview",
+    "url": "https://code.claude.com/docs/en/overview",
+    "access_date": "2026-12-04"
+  }
+]

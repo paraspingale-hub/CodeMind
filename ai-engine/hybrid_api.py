@@ -17,7 +17,7 @@ from fastapi import APIRouter, HTTPException
 import answers
 import config
 from knowledge_base.synchronization import SnapshotStore
-from knowledge_base.conversation_memory import ChatWindow
+from knowledge_base.conversation_memory import ChatWindow, is_followup
 from knowledge_base.personal_preferences import PersonalPreferences
 from query_system.contracts import EngineError, QueryContext, SnapshotContext
 from query_system.evidence_aggregation import EvidenceAggregator, FAILURES
@@ -141,7 +141,7 @@ def create_hybrid_router(api):
             memory_context = ""
             preferences = ""
             active = store.active() or {}
-            followup = bool(re.search(r'\b(?:it|its|their|them|that|this|earlier|previous|above)\b', req.query.question, re.I))
+            followup = is_followup(req.query.question)
             history = ChatWindow.context(req.query.repository_id, session_id, store.root, active.get('id')) if followup else {'status': 'not_needed', 'topics': '', 'turn': None}
             if not req.query.active_file and re.search(r'\b(?:it|its|their|them|that|this)\b', req.query.question, re.I) and (
                     history['status'] == 'stale' or history['turn'] and history['turn']['target'] is None):
@@ -176,8 +176,13 @@ def create_hybrid_router(api):
                     history['status'] = 'ambiguous'
             run = asyncio.run(run_hybrid(store, req, existing_api_channels(api, config.EMBEDDING_MODEL_NAME), answers,
                                          conversation=conversation, memory_context=memory_context, preferences=preferences))
+            if run.response.status == 'success':
+                try:
+                    api._memory(req.query.repository_id).observe_question(answers._redact_secrets(req.query.question))
+                except (ValueError, OSError, sqlite3.Error):
+                    pass
             run.response.session_id = session_id
-            run.response.context_status = history['status']
+            run.response.context_status = 'truncated' if history.get('truncated') else history['status']
             if run.original is not None and run.response.status not in ("stale_index", "error"):
                 indices = {index for row in run.original.requirements for index in row.entity_indices}
                 targets = [run.original.entities[index] for index in sorted(indices)]

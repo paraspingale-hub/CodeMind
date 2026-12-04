@@ -30,7 +30,7 @@ _CHANNEL_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix='retrieval'
 _CHANNEL_PAIR = threading.BoundedSemaphore(1)
 STOP_WORDS = frozenset('where what how why which who is are the a an of to in on for and or does do can i we it this that implemented implementation logic code function method file module explain describe tell me checked raised handled'.split())
 IDENTIFIER = r'(?:[^\W\d]|[$])[\w$]*(?:\.(?:[^\W\d]|[$])[\w$]*)*'
-PATH = r'[\w@./-]+\.(?:[cm]?[jt]sx?|py|md|markdown|json|ya?ml|toml|ini|c|cpp|h|java|go|rs|rb)'
+PATH = r'[\w@./-]+\.(?:[cm]?[jt]sx?|python|py|markdown|md|json|ya?ml|toml|ini|cpp|hpp|html|htm|cs|c|h|java|go|rs|rb|php|scala|swift)(?![\w.])'
 # The impact pattern mixes the specific phrase ("impact of X") with the bare
 # verbs ("change X"), so the query keyword itself can be consumed as the operand.
 IMPACT_KEYWORDS = frozenset('impact impacts effect effects change changes changing modify modifies modifying affect affects affected break breaks breaking remove removes removing delete deletes deleting'.split())

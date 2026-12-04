@@ -152,7 +152,7 @@ class RuntimeApiTests(unittest.TestCase):
         item = {'name': 'module.py', 'path': 'module.py', 'sourceHash': hashlib.sha256(source.read_bytes()).hexdigest(),
                 'startLine': 1, 'endLine': 7, 'reason': 'Requested file: module.py'}
         with patch('answers.urlopen', side_effect=AssertionError('Module outline must not use a model')):
-            result = api.answer_question(self.root, 'what does module.py do',
+            result = api.answer_question(self.root, 'Overview module.py',
                                          {'mode': 'literal', 'results': [item], 'warning': None})
         self.assertEqual(result['answerMode'], 'verified-module-outline')
         self.assertIn('Builds a saved graph', result['answer'])

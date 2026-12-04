@@ -29,6 +29,13 @@ class ConversationMemoryTests(unittest.TestCase):
             self.memory.context(first)
         self.assertTrue((self.root / '.codemind' / '.gitignore').is_file())
 
+    def test_question_counts_do_not_persist_transcripts(self):
+        self.memory.observe_question('Where is login?')
+        self.memory.observe_question('where is login?')
+        overview = self.memory.overview()
+        self.assertEqual(overview['repeatedQuestions'][0]['count'], 2)
+        self.assertEqual(overview['sessions'], [])
+
     def test_fact_revalidates_source_and_preference_is_outside_repo(self):
         source = self.root / 'auth.py'
         source.write_text('def login(): pass\n')
@@ -63,3 +70,28 @@ class ConversationMemoryTests(unittest.TestCase):
         ChatWindow.close(repo, first)
         self.assertEqual(ChatWindow.context(repo, first, self.root)['status'], 'unavailable')
         self.assertFalse((self.root / '.codemind' / 'conversation_memory.db').exists())
+
+
+class FollowupBudgetTests(unittest.TestCase):
+    def test_continuations_and_latest_topic_survive_long_history(self):
+        from knowledge_base.conversation_memory import is_followup
+        self.assertTrue(is_followup('And the return value?'))
+        self.assertTrue(is_followup('What about exceptions?'))
+        self.assertFalse(is_followup('Explain auth.py'))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / 'a.py'
+            source.write_text('def a(): return 1\n')
+            digest = hashlib.sha256(source.read_bytes()).hexdigest()
+            sid = ChatWindow.open('budget-test')
+            try:
+                for i in range(12):
+                    ChatWindow.record('budget-test', sid, question=f'TOPIC_{i} ' + 'q'*900,
+                        answer='a'*500, redact=lambda x:x, snapshot_id='s',
+                        sources=[{'path':'a.py','sourceHash':digest}], target={'name':'a','path':'a.py'})
+                context = ChatWindow.context('budget-test', sid, root, 's')
+                self.assertTrue(context['topics'].startswith('Question: TOPIC_11'))
+                self.assertLessEqual(len(context['topics']),900)
+                self.assertTrue(context['truncated'])
+            finally:
+                ChatWindow.close('budget-test',sid)

@@ -65,7 +65,7 @@ from knowledge_base.identity import relative_path as normalized_relative_path
 from knowledge_base.semantic import keyword_search, matches_filters
 from knowledge_base.retrieval import HybridRetriever, plan_query
 from knowledge_base.synchronization import SnapshotStore, SyncManager
-from knowledge_base.conversation_memory import ConversationMemory, ChatWindow
+from knowledge_base.conversation_memory import ConversationMemory, ChatWindow, is_followup
 from knowledge_base.personal_preferences import PersonalPreferences
 from query_system.query_understanding import classify_conversational_intent
 from documentation import DocumentationError, DocumentationService
@@ -435,6 +435,8 @@ def _resolved_followup_query(question: str, target: dict) -> str:
     """Give retrieval an explicit, source-scoped operand instead of a pronoun."""
     name, path = target['name'], target['path']
     resolved = re.sub(r'\b(?:it|its|their|them|that|this)\b', f'`{name}`', question, count=1, flags=re.I)
+    if resolved == question:
+        resolved = f'{question} regarding `{name}`'
     return f'{resolved} in {path}'[:2000]
 
 
@@ -970,13 +972,21 @@ def _ask(req):
     memory = _memory(req.repoId)
     session_id = ChatWindow.open(req.repoId, req.sessionId)
     root = _REGISTERED_REPOS[req.repoId]['rootPath']
+    for filename in re.findall(r'[\w./-]+\.[A-Za-z0-9]+', req.query):
+        candidate = os.path.realpath(os.path.join(root, filename))
+        if (os.path.commonpath([root, candidate]) == root and os.path.isfile(candidate)
+                and os.path.splitext(filename)[1].lower() not in config.CODE_EXTENSIONS):
+            return {'mode': 'evidence', 'results': [], 'citations': [], 'status': 'not_found',
+                    'answerMode': 'evidence', 'sessionId': session_id, 'contextStatus': 'not_needed',
+                    'answer': f'{filename} uses a file type that this repository index does not support.',
+                    'warning': 'Refreshing the index will not add support for this file type.'}
     active = SnapshotStore(root, req.repoId, DEFAULT_DATA_DIR).active() or {}
-    followup = bool(re.search(r'\b(?:it|its|their|them|that|this|earlier|previous|above)\b', req.query, re.I))
+    followup = is_followup(req.query)
     if run:
         run.cache_allowed = not followup
     context = ChatWindow.context(req.repoId, session_id, root, active.get('id')) if followup else {'status': 'not_needed', 'topics': '', 'turn': None}
     deictic = bool(re.search(r'\b(?:it|its|their|them|that|this)\b', req.query, re.I))
-    if deictic and (context['status'] == 'stale' or context['turn'] and context['turn']['target'] is None):
+    if followup and (context['status'] == 'stale' or context['turn'] and context['turn']['target'] is None):
         return {'mode': 'clarification', 'results': [], 'citations': [], 'warning': None,
                 'status': 'ambiguous', 'answerMode': 'evidence',
                 'answer': 'Which function or file do you mean? Name it so I can check current repository evidence.',
@@ -995,6 +1005,12 @@ def _ask(req):
         retrieval = search_code(req.model_copy(update={'query': retrieval_query,
             'limit': min(20, req.limit * 4) if failure else req.limit}))
     checkpoint()
+    if retrieval.get('synchronization', {}).get('fresh') is False:
+        return {'mode': 'evidence', 'results': [], 'citations': [], 'status': 'stale_index',
+                'answerMode': 'evidence', 'sessionId': session_id, 'contextStatus': context['status'],
+                'synchronization': retrieval['synchronization'],
+                'answer': 'Repository knowledge is updating. Ask again when synchronization completes.',
+                'warning': 'Generation skipped because the repository snapshot is stale.'}
     # The verified relationship graph covers checker-bound JS/TS calls. For a
     # source-scoped Python follow-up, retrieve the exact definition instead of
     # treating absent graph edges as evidence that the function makes no calls.
@@ -1045,6 +1061,12 @@ def _ask(req):
     checkpoint()
     result['sessionId'] = session_id
     result['contextStatus'] = context['status']
+    result['contextTruncated'] = context.get('truncated', False)
+    if result.get('results') and result.get('synchronization', {}).get('fresh', True):
+        try:
+            memory.observe_question(_redact_secrets(req.query))
+        except (ValueError, OSError, sqlite3.Error):
+            logger.warning('Question counter unavailable')
     if result.get('status') not in ('stale_index', 'error') and result.get('answer') and result.get('results'):
         unique = {(row.get('name'), row.get('path')) for row in result['results'] if row.get('name') and row.get('path')}
         target = context['turn']['target'] if deictic and context['turn'] and context['turn']['target'] else None

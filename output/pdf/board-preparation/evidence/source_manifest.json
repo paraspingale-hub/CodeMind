@@ -1,0 +1,202 @@
+{
+  "review_date": "2026-12-04",
+  "baseline_commit": "886d3cf",
+  "scope": "Reviewed working tree including concurrent answer changes; manifest capture is later than the recorded regression run and is not test attestation for these hashes",
+  "files": [
+    {
+      "path": "README.md",
+      "sha256": "262bfae6ebf069266cef8189ca095b7730ab53d4c41e04713d16f475ee8b530a",
+      "lines": 125
+    },
+    {
+      "path": "TESTING.md",
+      "sha256": "2c4ec7187a06858f91b472949cbfb12f237c0b12c73c93ac06452e1f15b838a1",
+      "lines": 102
+    },
+    {
+      "path": "requirements.txt",
+      "sha256": "85ba57828212f6c2df24d1e251b80926f96666b4bb48fcdbb96fb4c042c27630",
+      "lines": 89
+    },
+    {
+      "path": "extension/package.json",
+      "sha256": "6fadce503ed705450ae0e7b246adf44266cba696f2bb39dc84e2167b9c23d7d2",
+      "lines": 118
+    },
+    {
+      "path": "extension/src/extension.ts",
+      "sha256": "1ef9aa639ece8cc8213c703c4e41b0fdc359bc9c08f63ed875009ad62acbd290",
+      "lines": 1035
+    },
+    {
+      "path": "extension/src/serverManager.ts",
+      "sha256": "a108f2e0172c9a8c36c46609885d2d9ed8e3ab6ba4703fd5309f2e65baee091f",
+      "lines": 342
+    },
+    {
+      "path": "extension/src/sourceNavigation.ts",
+      "sha256": "84dcabc85f12975121888b59fe0e9cef608bee2387c13c083b614124a711a66a",
+      "lines": 31
+    },
+    {
+      "path": "ai-engine/api.py",
+      "sha256": "2df8a41f59653b30ead60bca3e9edda019b8c85cda63aeb7f7048fb9c46660bd",
+      "lines": 1090
+    },
+    {
+      "path": "ai-engine/config.py",
+      "sha256": "8955dee3d97088031b3ce56d0e017c66af559a1dc12b7523cb364a03e3cf847e",
+      "lines": 236
+    },
+    {
+      "path": "ai-engine/answers.py",
+      "sha256": "160511fa943c63b9649ad14e0e52a2b05557591e1ad172beab186a08b84ee20d",
+      "lines": 615
+    },
+    {
+      "path": "ai-engine/answer_runtime.py",
+      "sha256": "c11075a7a9511582cf7e19175854592896af59af95f98b7f046da5e3bd079fad",
+      "lines": 100
+    },
+    {
+      "path": "ai-engine/hybrid_api.py",
+      "sha256": "f361a23cec3f2f14edb7a21251a764a93581987e68875fde23b7e986296bfdd0",
+      "lines": 222
+    },
+    {
+      "path": "ai-engine/indexer.py",
+      "sha256": "8785a0ef622b3d0f7a5ea574240036f66587192a6ef8fd4789e04a3dafb99f3c",
+      "lines": 601
+    },
+    {
+      "path": "knowledge_base/chunking.py",
+      "sha256": "f26f1765b4a4adabdb1a691644ce02879c347bd267c575c305417dca4738a632",
+      "lines": 185
+    },
+    {
+      "path": "knowledge_base/parser.py",
+      "sha256": "ae74f2189b2e9071ab583bf33d589cb2b18e32039216087c02bb9dfe73e19ee6",
+      "lines": 416
+    },
+    {
+      "path": "knowledge_base/graph.py",
+      "sha256": "6635affa6c8524ab9e2c0fbc8915c12af7ab15d3027c10a0410bc22b1023a1a5",
+      "lines": 561
+    },
+    {
+      "path": "knowledge_base/semantic_resolver.cjs",
+      "sha256": "b2d10473f719b827ce862916e6617aa9f62a81f23ea25a4d19cf77c944e698c3",
+      "lines": 236
+    },
+    {
+      "path": "knowledge_base/retrieval.py",
+      "sha256": "23d5bb5f45fa6ae413ab4380ca01b504a337698a1e47ae6ab9583b3478ed0ddf",
+      "lines": 517
+    },
+    {
+      "path": "knowledge_base/scanner.py",
+      "sha256": "f75ad283837bd9ebd4968796e43c46dce651311ce6c696f340e2344669bf92e6",
+      "lines": 323
+    },
+    {
+      "path": "knowledge_base/semantic.py",
+      "sha256": "69ceae8becabbeb5ae50db31b62aab21035920b7bd0f791444f4747519bc4253",
+      "lines": 72
+    },
+    {
+      "path": "knowledge_base/storage.py",
+      "sha256": "3ebc2af564b229d502a7b5b23400d69b0385ae319d6332c8b9e03655d278d758",
+      "lines": 62
+    },
+    {
+      "path": "knowledge_base/synchronization.py",
+      "sha256": "343f1a9052393340b2f62c269117c55730b8e84553e250e0a4ceff46519e695f",
+      "lines": 454
+    },
+    {
+      "path": "knowledge_base/vector_store.py",
+      "sha256": "66a379b443c2ca3d2691bcc41e0bfda7254c3519fe35bca571a3c11d33d10846",
+      "lines": 306
+    },
+    {
+      "path": "knowledge_base/cache.py",
+      "sha256": "5725c089ed2cb6f2e4b1a08298832225c617bcfd401afce77c3f38260843ed61",
+      "lines": 80
+    },
+    {
+      "path": "knowledge_base/conversation_memory.py",
+      "sha256": "05915e8542a6add2c752f26e8d080fd1abc00d066fea5f3faffbc82914adaa6e",
+      "lines": 277
+    },
+    {
+      "path": "query_system/orchestration.py",
+      "sha256": "da0acba1107f6929dda6b5d82a37deee8cf54714fa9348b26edbf738d25b08ef",
+      "lines": 296
+    },
+    {
+      "path": "query_system/executor.py",
+      "sha256": "dcdaab372ffd95a18b4f45ef59dc0fb463cb991faf642abe5493430c6c4a31e9",
+      "lines": 395
+    },
+    {
+      "path": "query_system/evidence_aggregation.py",
+      "sha256": "45786e14c7745dea5ec0d5e4718bc1777792a96851ae6bd25f1ca699631ee599",
+      "lines": 481
+    },
+    {
+      "path": "query_system/graph_rag.py",
+      "sha256": "5bc4ede0232cdecbfd95b86783998762375c27c70b2c29d16a9045a2ae7c194a",
+      "lines": 444
+    },
+    {
+      "path": "query_system/generation_safety.py",
+      "sha256": "c429bc0b9f8092f0ee7ac6b2b58f214a280493c40e86177bb00a2f32cb4b4860",
+      "lines": 51
+    },
+    {
+      "path": "query_system/local_ollama.py",
+      "sha256": "c90d4fefb62e51c07f8829bd88d5626b1ab2855027b7539a5682039c5f522056",
+      "lines": 146
+    },
+    {
+      "path": "query_system/local_model_policy.py",
+      "sha256": "3afabb3f4df82c1dd9ba1729581e7183bd1a3998452d256845c8be4710e71798",
+      "lines": 76
+    },
+    {
+      "path": "ANSWER_RELIABILITY_RESULTS.md",
+      "sha256": "dfa9b29c46b6c3f096c324e5df603c4a191ced87d3664eb029b5000ba2f3c656",
+      "lines": 466
+    },
+    {
+      "path": "LOCAL_ANSWER_LATENCY_RESULTS.md",
+      "sha256": "6da13451f4c541462c8773484a47c333e09444b8bc0335c81097a6c68fb10574",
+      "lines": 129
+    },
+    {
+      "path": "start_codemind.py",
+      "sha256": "5fdd6abd71f21dd00f8a62ec1e4ba57afa21f9eefb62054f8526beed9b8a6c39",
+      "lines": 15
+    },
+    {
+      "path": "ai-engine/answer_spans.py",
+      "sha256": "3ca37f19c0d80ccd3973defcc3890e76420ffeb68cac7ecec97f08e595189dae",
+      "lines": 107
+    },
+    {
+      "path": "ai-engine/verified_branches.py",
+      "sha256": "452c70faad31639341c3475c29599407128c065c59debbfd436fe14698790315",
+      "lines": 95
+    },
+    {
+      "path": "ai-engine/tests/test_answer_spans.py",
+      "sha256": "d9262047fe9f57a4d05dc9c902e896e2e1da08ffcd8bf2b3089b2e14738dbd53",
+      "lines": 50
+    },
+    {
+      "path": "ai-engine/tests/test_verified_branches.py",
+      "sha256": "aa6c83ffae3914b424dd39cfba9a53e5810186fadd647884223398b0853cbfe5",
+      "lines": 44
+    }
+  ]
+}

@@ -1,0 +1,72 @@
+============================= test session starts ==============================
+platform darwin -- Python 3.14.6, pytest-9.1.1, pluggy-1.6.0
+rootdir: /Users/paraspingale/Desktop/Projects/CodeMind/CodeingMind_Project 
+configfile: pytest.ini
+testpaths: ai-engine/tests, knowledge_base, query_system
+plugins: langsmith-0.11.0, anyio-4.14.2
+collected 598 items
+
+ai-engine/tests/test_answer_latency.py ...........                       [  1%]
+ai-engine/tests/test_documentation.py ......                             [  2%]
+ai-engine/tests/test_logical_answers.py ..............                   [  5%]
+ai-engine/tests/test_manual_smoke.py .....                               [  6%]
+ai-engine/tests/test_phase0b.py .....                                    [  6%]
+ai-engine/tests/test_phase10_integration.py ............................ [ 11%]
+....                                                                     [ 12%]
+ai-engine/tests/test_phase2_graph.py ....................                [ 15%]
+ai-engine/tests/test_phase3_qualification.py ......                      [ 16%]
+ai-engine/tests/test_phase3_semantic.py .....................            [ 20%]
+ai-engine/tests/test_phase4_rules.py ............................        [ 24%]
+ai-engine/tests/test_phase5.py ........                                  [ 26%]
+ai-engine/tests/test_phase5_understanding.py .......................     [ 29%]
+ai-engine/tests/test_phase6.py ........................                  [ 33%]
+ai-engine/tests/test_phase6_execution.py .........................       [ 38%]
+ai-engine/tests/test_phase7.py ........................                  [ 42%]
+ai-engine/tests/test_phase7_evidence.py ............................     [ 46%]
+ai-engine/tests/test_phase8.py .....                                     [ 47%]
+ai-engine/tests/test_phase8_generation.py ............................   [ 52%]
+ai-engine/tests/test_phase9_presentation.py ..............               [ 54%]
+ai-engine/tests/test_rag_detection.py ........                           [ 56%]
+ai-engine/tests/test_redaction.py ........                               [ 57%]
+ai-engine/tests/test_repository_storage.py .............                 [ 59%]
+ai-engine/tests/test_retrieval.py .....                                  [ 60%]
+ai-engine/tests/test_runtime_api.py ................                     [ 63%]
+ai-engine/tests/test_runtime_hybrid.py ........                          [ 64%]
+ai-engine/tests/test_runtime_indexing.py ..............                  [ 66%]
+ai-engine/tests/test_s2_understanding.py .........                       [ 68%]
+ai-engine/tests/test_semantic_answers.py ...................             [ 71%]
+ai-engine/tests/test_stabilization.py .......                            [ 72%]
+knowledge_base/test_conversation_memory.py .....                         [ 73%]
+knowledge_base/test_graph.py .......                                     [ 74%]
+knowledge_base/test_metadata.py .............                            [ 76%]
+knowledge_base/test_parser.py .....                                      [ 77%]
+knowledge_base/test_resolver_s1.py ...                                   [ 78%]
+knowledge_base/test_retrieval.py ........                                [ 79%]
+knowledge_base/test_scanner.py .....                                     [ 80%]
+knowledge_base/test_semantic.py ...............                          [ 82%]
+knowledge_base/test_validation.py ...........                            [ 84%]
+knowledge_base/test_validation_runtime.py ..............                 [ 86%]
+query_system/test_benchmark_corpus.py .                                  [ 87%]
+query_system/test_contracts.py .....                                     [ 87%]
+query_system/test_evidence.py ......                                     [ 88%]
+query_system/test_execution.py ......                                    [ 89%]
+query_system/test_generation.py ..........                               [ 91%]
+query_system/test_phase3_understanding.py .........                      [ 93%]
+query_system/test_presentation.py ...........                            [ 94%]
+query_system/test_rules.py ...                                           [ 95%]
+query_system/test_s2_understanding.py ..........                         [ 97%]
+query_system/test_semantic.py ...                                        [ 97%]
+query_system/test_stabilization.py ...                                   [ 98%]
+query_system/test_understanding.py ...........                           [100%]
+
+=============================== warnings summary ===============================
+.venv/lib/python3.14/site-packages/fastapi/testclient.py:1
+  /Users/paraspingale/Desktop/Projects/CodeMind/CodeingMind_Project /.venv/lib/python3.14/site-packages/fastapi/testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+ai-engine/tests/test_semantic_answers.py::SemanticTests::test_backend_numbers_unique_sources_and_ignores_model_reference_numbers
+  /Users/paraspingale/Desktop/Projects/CodeMind/CodeingMind_Project /ai-engine/indexer.py:304: UserWarning: Payload indexes have no effect in the local Qdrant. Please use server Qdrant if you need payload indexes.
+    client.create_payload_index(collection_name=collection, field_name=field, field_schema=schema)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================= 598 passed, 2 warnings in 325.93s (0:05:25) ==================

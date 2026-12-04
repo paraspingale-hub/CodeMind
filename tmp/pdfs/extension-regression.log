@@ -1,0 +1,63 @@
+npm notice run codemind-extension@0.4.1 test
+npm notice run npm run compile && node --test test/presentation.test.js test/stabilization.test.js test/runtime.test.js test/debugAnswerEngine.test.js ../knowledge_base/test_semantic_resolver.cjs
+npm notice run codemind-extension@0.4.1 compile
+npm notice run tsc -p ./
+✔ namespace import has a parentless SourceFile declaration and keeps its resolved member call (261.991792ms)
+✔ namespace reexports preserve the member target through a barrel (178.543125ms)
+✔ CommonJS object exports reproduce the checkout crash and retain supported calls (409.6235ms)
+✔ JavaScript namespace imports and mixed TS/JS targets remain supported (232.99575ms)
+✔ missing source, missing symbol and malformed syntax have explicit conservative outcomes (400.767083ms)
+✔ empty calls and dynamic paths do not invent missing nodes or targets (201.398208ms)
+✔ union receivers remain ambiguous while overload calls target the implementation (222.997917ms)
+✔ namespace cycles, nested calls and aliases keep distinct file identities (198.831167ms)
+✔ named-import, inheritance, nested, CommonJS and ambiguous outputs equal the pre-fix resolver (400.320334ms)
+✔ visible Phase 6 findings attribute graph, semantic, and rules once in fixed order (1.726541ms)
+✔ successful generation and deterministic fallback use actual Phase 8 status (0.533667ms)
+✔ failed, unsupported, hidden, and missing metadata remain unknown (0.319125ms)
+✔ footer is a separate final display element and contains no source content (0.299083ms)
+✔ legacy answer uses returned retrieval methods and successful model status (0.32925ms)
+✔ legacy deterministic fallback and absent execution metadata do not claim a model answer (0.145333ms)
+✔ exact import scan is attributed even when no files match (0.0805ms)
+✔ static responses are attributed without claiming retrieval or generation (0.109958ms)
+✔ timings and measured route are developer-only escaped display data (0.29375ms)
+✔ escapes all five HTML-significant characters (1.401459ms)
+✔ escaping covers source, model prose, headings, metadata, limitations and follow-ups (1.9865ms)
+✔ quick standard and deep use supplied details and preserve uncertainty (0.463625ms)
+✔ every template family is renderable without generated text (0.746125ms)
+✔ shared sources display once and retain per-item citation anchors (0.332083ms)
+✔ invalid stale unauthorized and pending sources have no navigation controls (0.547125ms)
+✔ all explicit operation and coverage outcomes remain visible (0.523708ms)
+✔ hypotheses similarity and model interpretations have distinct visible labels (0.376458ms)
+✔ model failures and deterministic fallback are not hidden (0.46425ms)
+✔ compound repeated intents retain separate IDs dependencies and failed branches (0.427083ms)
+✔ clarification does not choose or execute candidates (0.286834ms)
+✔ repeated body formatting is deterministic (0.24475ms)
+✔ webview sends only opaque keys and depth, never paths tools or retrieval messages (1.811541ms)
+✔ follow-ups copy supported queries without creating backend actions (0.238958ms)
+✔ hybrid rendering shares escaping and has per-answer citation anchor namespaces (0.193291ms)
+✔ existing saved settings and dependencies remain compatible with default-off opt-in (1.393833ms)
+✔ actual chat webview forwards only opaque hybrid actions, disables them on rollback, and starts a new chat (9.800542ms)
+✔ repository comparison starts a new chat only for a different path (0.553875ms)
+✔ chat answer footer appears once after the answer and source cards (1.939417ms)
+✔ debug flag changes only the final hybrid display footer (2.657541ms)
+✔ hybrid static response renders as plain chat with no technical template (0.242625ms)
+✔ unknown malformed forged and untrusted actions cannot dispatch backend requests (0.2265ms)
+✔ missing generation wrong schema and wrong repository query responses fail before rendering (0.510333ms)
+✔ depth replies from a different repository are rejected even with matching package and generation (0.286625ms)
+✔ expired backend handle disables source controls and does not trigger another query (0.32325ms)
+✔ unknown citation mappings render unavailable text instead of invented source anchors (0.216334ms)
+✔ source navigation validates mappings identity current bytes and editor state offline (9.091208ms)
+✔ backend transport reports malformed JSON primitives errors disconnects and timeouts safely (51.194792ms)
+✔ answer streaming parses split UTF-8 events, requires final, reports errors and cancels (8.313125ms)
+✔ Electron runner refuses a missing local runtime before any download request (1.123042ms)
+✔ cleared session cannot submit an old request after readiness finishes (1.211667ms)
+✔ cleared session cannot render a late query result (1.332208ms)
+✔ one-turn context is opaque, repository scoped, and cleared on failed authority (1.832333ms)
+ℹ tests 51
+ℹ suites 0
+ℹ pass 51
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2602.463916

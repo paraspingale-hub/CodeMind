@@ -84,7 +84,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
       return { ...item, key, canIgnore: Boolean(result.queryHash) };
     });
     const debug = answer && vscode.workspace.getConfiguration('codemind').get<boolean>('debug.showAnswerEngine', false);
-    const contextNote = result.contextStatus === 'used' ? 'Used previous chat context.' :
+    const contextNote = result.contextTruncated ? 'Used recent chat context; older details were omitted.' : result.contextStatus === 'used' ? 'Used previous chat context.' :
       result.contextStatus === 'stale' ? 'Previous chat context is stale; current sources were used.' :
       result.contextStatus === 'ambiguous' ? 'Previous chat context was ambiguous.' : '';
     await panel.webview.postMessage({ type: 'results', title, results, warning: [result.warning, contextNote].filter(Boolean).join(' '), answer: result.answer,

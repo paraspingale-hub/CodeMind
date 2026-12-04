@@ -20,6 +20,12 @@ _INIT_LOCK = threading.Lock()
 SESSION_RE = re.compile(r"^[a-f0-9]{32}$")
 
 
+def is_followup(question):
+    """Recognize continuations consistently in both chat routes."""
+    return bool(re.search(r'\b(?:it|its|their|them|that|this|earlier|previous|above)\b', question, re.I)
+                or re.match(r'\s*(?:and\b|also\b|what about\b|how about\b)', question, re.I))
+
+
 class ChatWindow:
     """Process-local, bounded conversation context; code claims require fresh evidence."""
     _lock = threading.RLock()
@@ -71,9 +77,19 @@ class ChatWindow:
         if not current(latest):
             return {"status": "stale", "topics": "", "turn": None}
         recent = [turn for turn in turns[-4:] if current(turn)]
-        topics = " | ".join(filter(None, [summary, *(
-            f"Question: {turn['question']} Answer: {turn['answer']}" for turn in recent)]))[-1200:]
-        return {"status": "used", "topics": topics, "turn": latest}
+        # Latest complete labels come first so downstream budgets keep the target.
+        parts = [f"Question: {_short(turn['question'], 240)} Answer: {_short(turn['answer'], 200)}"
+                 for turn in reversed(recent)]
+        if summary:
+            parts.append('Earlier topics: ' + summary)
+        topics, truncated = '', False
+        for part in parts:
+            if len(topics) + len(part) + 3 > 900:
+                truncated = True
+                break
+            topics += (' | ' if topics else '') + part
+        return {"status": "used", "topics": topics, "turn": latest, "truncated": truncated}
+
 
     @classmethod
     def record(cls, repo_id, session_id, *, question, answer, redact, snapshot_id=None, sources=(), target=None, intents=()):
@@ -94,7 +110,7 @@ class ChatWindow:
             state["turns"].append(turn)
             if len(state["turns"]) > 8:
                 old = state["turns"].pop(0)
-                state["summary"] = _short(" | ".join(filter(None, [state["summary"], old["question"]])), 1200)
+                state["summary"] = " | ".join(filter(None, [state["summary"], _short(old["question"], 240)]))[-1200:]
 
 
 def _short(text, limit):
@@ -155,6 +171,17 @@ class ConversationMemory:
                 raise ValueError("Unknown memory session")
             turns = db.execute("SELECT question,outcome FROM turns WHERE session_id=? ORDER BY id DESC LIMIT 8", (session_id,)).fetchall()
         return {"summary": row[0], "recent": list(reversed(turns))}
+
+    def observe_question(self, question):
+        """Count repeated questions without persisting an open-panel transcript."""
+        question = _short(question, 1000)
+        if not question:
+            return
+        key = hashlib.sha256(question.casefold().encode()).hexdigest()
+        with closing(self._connect()) as db, db:
+            db.execute("INSERT INTO questions VALUES (?,?,1,?) ON CONFLICT(key) DO UPDATE SET count=count+1,used=excluded.used",
+                       (key, question, time.time()))
+            db.execute("DELETE FROM questions WHERE key NOT IN (SELECT key FROM questions ORDER BY used DESC LIMIT 500)")
 
     def record(self, session_id, question, outcome):
         if not SESSION_RE.fullmatch(session_id):
