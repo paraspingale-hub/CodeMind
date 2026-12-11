@@ -46,9 +46,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from config import (
     COLLECTION_NAME,
     DEFAULT_REPOSITORY_DATA_DIR as DEFAULT_DATA_DIR,
-    REPO_ID_RE,
     SESSION_TOKEN_FILENAME,
-    atomic_write_text,
     embed_texts,
     ensure_private_dir,
     get_qdrant_client,

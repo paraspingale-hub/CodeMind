@@ -468,7 +468,6 @@ def main():
     parser.add_argument('--data-dir',default=None)
     parser.add_argument('--trace',help='Graph node, relationship, symbol or chunk ID')
     args = parser.parse_args()
-    import os
     from knowledge_base.storage import storage_base
     base = storage_base(args.repo, args.data_dir)
     repo = repository_id(args.repo)

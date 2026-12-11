@@ -39,11 +39,8 @@ from knowledge_base.vector_store import FaissClient
 from knowledge_base.verify_resolver_s1 import copy_text, graph_checks
 from query_system.benchmark_execution import latency
 from query_system.contracts import Evidence, QueryRequest
-from query_system.executor import MultiEngineExecutor
-from query_system.generation_contracts import GenerationBudget
 from query_system.generation_safety import PresentationSafety
-from query_system.hybrid_contracts import HybridLimits, HybridQueryRequest
-from query_system.local_ollama import LocalOllama
+from query_system.hybrid_contracts import HybridQueryRequest
 from query_system.orchestration import run_hybrid
 from query_system.semantic_engine import existing_api_channels
 

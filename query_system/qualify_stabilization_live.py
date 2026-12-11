@@ -6,7 +6,6 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import sys
 import sqlite3
 import subprocess
 import tempfile

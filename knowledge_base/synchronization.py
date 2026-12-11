@@ -13,7 +13,6 @@ import os
 from pathlib import Path
 import re
 import shutil
-import sqlite3
 from knowledge_base.database import connect
 import stat
 import sys

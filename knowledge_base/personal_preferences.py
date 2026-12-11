@@ -1,7 +1,6 @@
 """Local-user preferences; never stored in a source repository."""
 from contextlib import closing
 import os
-from pathlib import Path
 import sqlite3
 import time
 

@@ -150,10 +150,6 @@ def make_repo_id(target_dir: str) -> str:
     return repository_id(Path(target_dir).expanduser())
 
 
-_VECTOR_LOCK = threading.RLock()
-_VECTOR_CLIENT = None
-
-
 def get_qdrant_client():
     """Compatibility name; active requests always use repository-owned FAISS."""
     from knowledge_base.storage import current_storage, RepositoryStorage

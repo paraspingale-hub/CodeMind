@@ -2,7 +2,6 @@
 import os
 from pathlib import Path
 import subprocess
-import sys
 
 root = Path(__file__).resolve().parent
 python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")

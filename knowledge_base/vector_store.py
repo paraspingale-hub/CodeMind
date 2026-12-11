@@ -8,7 +8,6 @@ from contextlib import contextmanager
 import hashlib
 import json
 import os
-from pathlib import Path
 import sqlite3
 import threading
 from types import SimpleNamespace as Result

@@ -3,7 +3,7 @@ import argparse
 import json
 from pathlib import Path
 
-from query_system.qualify_phase3 import DATASET, PROJECT, latency, save
+from query_system.qualify_phase3 import DATASET, latency, save
 
 
 def ratio(rows):
