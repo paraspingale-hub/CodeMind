@@ -103,10 +103,10 @@ def chunk_source(source, *, path, repo_id, language, max_chars=1200, overlap=150
     units = []
     fallback = False
     try:
-        if suffix in LANGUAGES:
-            units = _js_units(source,path,repo_id)
-        elif suffix == '.py':
+        if suffix == '.py':
             units = _python_units(source)
+        elif suffix in LANGUAGES:
+            units = _js_units(source,path,repo_id)
     except (SyntaxError,ValueError,UnicodeError):
         fallback = True
     chunks = []

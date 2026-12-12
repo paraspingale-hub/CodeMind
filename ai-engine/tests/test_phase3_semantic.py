@@ -113,7 +113,7 @@ class SemanticEngineTests(unittest.TestCase):
                     self.assertEqual({e.file_path for e in evidence.values()}, {"payments.py"})
                 if "languages" in filters:
                     self.assertTrue(all(e.file_path.endswith(".py") for e in evidence.values()))
-                    self.assertTrue(all(e.symbol_id is None for e in evidence.values()))
+                    self.assertTrue(any(e.symbol_id is not None for e in evidence.values()))
 
     def test_invalid_and_unsupported_filters_are_explicit(self):
         for filters in ({"symbolIds": ["unknown"]}, {"directories": ["src"]},

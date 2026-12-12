@@ -7,6 +7,7 @@ Run: python -m knowledge_base.parser --repo /absolute/path/to/repository
 from __future__ import annotations
 
 import argparse
+import ast
 from collections import defaultdict
 from contextlib import closing
 from dataclasses import dataclass, field
@@ -26,6 +27,7 @@ from knowledge_base.scanner import SOURCE_EXTENSIONS, scan_repository
 
 
 LANGUAGES = {
+    ".py": None,
     ".js": Language(tree_sitter_javascript.language()),
     ".jsx": Language(tree_sitter_javascript.language()),
     ".mjs": Language(tree_sitter_javascript.language()),
@@ -153,6 +155,8 @@ def _export_context(node: Node) -> tuple[bool, bool]:
 def parse_source(source: bytes, *, suffix: str, repository_id: str,
                  relative_path: str) -> ParsedFile:
     """Extract syntax, with 1-based Unicode columns and half-open end positions."""
+    if suffix == '.py':
+        return parse_python_source(source, repository_id, relative_path)
     if suffix not in LANGUAGES:
         raise ValueError(f"Unsupported source extension: {suffix}")
     tree = Parser(LANGUAGES[suffix]).parse(source)
@@ -269,6 +273,105 @@ def parse_source(source: bytes, *, suffix: str, repository_id: str,
     return result
 
 
+def parse_python_source(source: bytes, repository_id: str, relative_path: str) -> ParsedFile:
+    """Record Python definitions and calls with source spans for graph resolution."""
+    result = ParsedFile()
+    try:
+        text = source.decode('utf-8')
+        tree = ast.parse(text, filename=relative_path)
+    except (UnicodeError, SyntaxError) as error:
+        # The saved file can still be indexed as text. Its AST contributes no
+        # symbols or relationships until the syntax is repaired.
+        result.diagnostics.append({'kind': 'syntax_error', 'detail': str(error)})
+        return result
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+    occurrences = defaultdict(int)
+
+    def span(node):
+        start = offsets[node.lineno - 1] + node.col_offset
+        end_line = getattr(node, 'end_lineno', node.lineno)
+        end_column = getattr(node, 'end_col_offset', node.col_offset + 1)
+        return {'start_line': node.lineno, 'start_column': node.col_offset + 1,
+                'end_line': end_line, 'end_column': end_column + 1,
+                'start_byte': start, 'end_byte': offsets[end_line - 1] + end_column}
+
+    class Visitor(ast.NodeVisitor):
+        def __init__(self):
+            self.scope = []
+            self.local_bindings = []
+
+        def definition(self, node, kind):
+            parent = self.scope[-1][0] if self.scope else None
+            name = node.name
+            occurrences[(parent, kind, name)] += 1
+            identifier, identity = symbol_identity(repository_id, relative_path, parent, kind,
+                                                    name, '', occurrences[(parent, kind, name)])
+            qualified = '.'.join([part[1] for part in self.scope] + [name])
+            result.symbols.append({'id': identifier, 'identity_key': identity, 'kind': kind,
+                'name': name, 'qualified_name': qualified, 'parent_symbol_id': parent,
+                'parameters': [], 'return_annotation': None, 'modifiers': [],
+                'exported': False, 'default_export': False, 'doc_comment': ast.get_docstring(node),
+                **span(node)})
+            bindings = set()
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                args = node.args
+                bindings.update(arg.arg for arg in (*args.posonlyargs, *args.args, *args.kwonlyargs))
+                bindings.update(arg.arg for arg in (args.vararg, args.kwarg) if arg)
+                for child in ast.walk(node):
+                    if child is node:
+                        continue
+                    if isinstance(child, ast.Name) and isinstance(child.ctx, ast.Store):
+                        bindings.add(child.id)
+                    elif isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                        bindings.add(child.name)
+                    elif isinstance(child, (ast.Import, ast.ImportFrom)):
+                        bindings.update(alias.asname or alias.name.split('.')[0] for alias in child.names)
+                    elif isinstance(child, ast.ExceptHandler) and child.name:
+                        bindings.add(child.name)
+            self.scope.append((identifier, name, kind))
+            self.local_bindings.append(bindings)
+            self.generic_visit(node)
+            self.local_bindings.pop()
+            self.scope.pop()
+
+        def visit_ClassDef(self, node):
+            self.definition(node, 'class')
+
+        def visit_FunctionDef(self, node):
+            self.definition(node, 'method' if self.scope and self.scope[-1][2] == 'class' else 'function')
+
+        visit_AsyncFunctionDef = visit_FunctionDef
+
+        def visit_ImportFrom(self, node):
+            if self.scope:
+                return  # Local imports need flow-sensitive scope resolution.
+            for alias in node.names:
+                result.references.append({'kind': 'import', 'scope_symbol_id': None,
+                    'expression': alias.asname or alias.name,
+                    'metadata': {'module': node.module, 'imported': alias.name,
+                                 'level': node.level}, **span(node)})
+
+        def visit_Call(self, node):
+            if self.scope:
+                function = node.func
+                expression = function.id if isinstance(function, ast.Name) else (
+                    f'{function.value.id}.{function.attr}' if isinstance(function, ast.Attribute)
+                    and isinstance(function.value, ast.Name) else None)
+                if expression:
+                    base = expression.split('.', 1)[0]
+                    shadowed = base != 'self' and base in self.local_bindings[-1]
+                    result.references.append({'kind': 'call', 'scope_symbol_id': self.scope[-1][0],
+                        'expression': expression, 'metadata': {'syntactic_only': True,
+                            'shadowed': shadowed}, **span(node)})
+            self.generic_visit(node)
+
+    Visitor().visit(tree)
+    return result
+
+
 def _ensure_schema(db: sqlite3.Connection) -> None:
     db.executescript("""
         CREATE TABLE IF NOT EXISTS symbols (
@@ -324,8 +427,9 @@ def parse_repository(repo_root: str | Path, *, data_dir: str | Path | None = Non
         _ensure_schema(db)
         with db:
             snapshot_id = begin_snapshot(db, repo_id, 'syntax', observed_at=inventory['scanned_at'], revision=inventory['git_revision'])
+        placeholders = ','.join('?' for _ in LANGUAGES)
         files = db.execute("SELECT relative_path, content_sha256 FROM files WHERE repository_id=? "
-                           "AND status='included' AND extension IN (?,?,?,?,?,?,?,?) "
+                           f"AND status='included' AND extension IN ({placeholders}) "
                            "ORDER BY relative_path", (repo_id, *LANGUAGES)).fetchall()
         for relative_path, expected_hash in files:
             if incremental and db.execute('''SELECT 1 FROM files f WHERE f.repository_id=?

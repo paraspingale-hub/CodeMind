@@ -142,9 +142,9 @@ class ExecutionTests(unittest.TestCase):
         self.assertEqual(missing.status,"not_found")
         self.assertFalse(missing.operations)
         self.assertTrue(missing.clarifications)
-        unsupported=self.run_query("Who calls validate_token in legacy.py?")
-        self.assertEqual(unsupported.status,"unsupported")
-        self.assertFalse(unsupported.operations)
+        python=self.run_query("Who calls validate_token in legacy.py?")
+        self.assertEqual(python.status,"not_found")
+        self.assertTrue(python.operations)
 
     def test_explanation_workflow_behavior_and_comparison_are_deferred(self):
         for question in ("Explain login","Explain the login workflow","Why does login fail?","Compare login and entry"):

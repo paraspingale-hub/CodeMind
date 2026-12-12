@@ -105,6 +105,44 @@ class RuntimeApiTests(unittest.TestCase):
             self.assertNotEqual(third['sessionId'], session)
             self.assertEqual(third['contextStatus'], 'not_needed')
 
+    def test_explicit_followup_target_and_missing_turn_do_not_reuse_old_target(self):
+        source = self.root / 'auth.py'
+        source.write_text('def login(): pass\ndef logout(): pass\n')
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        def result(query):
+            name = 'logout' if 'logout' in query else 'login'
+            if 'missing' in query:
+                return {'mode': 'exact', 'status': 'not_found', 'results': [], 'warning': None}
+            return {'mode': 'exact', 'status': 'found', 'results': [{
+                'name': name, 'path': 'auth.py', 'sourceHash': digest,
+                'startLine': 2 if name == 'logout' else 1,
+                'endLine': 2 if name == 'logout' else 1,
+                'reason': 'Exact source definition'}], 'warning': None}
+        with patch.object(api, 'search_code', side_effect=lambda req: result(req.query)) as search:
+            first = self.http.post('/ask', json={'repoId': self.repo, 'query': 'Where is login defined?'}, headers=self.headers).json()
+            second = self.http.post('/ask', json={'repoId': self.repo, 'query': 'And where is logout defined?',
+                'sessionId': first['sessionId']}, headers=self.headers).json()
+            self.assertIn('logout', second['answer'])
+            self.assertEqual(search.call_args.args[0].query, 'And where is logout defined?')
+            missing = self.http.post('/ask', json={'repoId': self.repo, 'query': 'Where is missing defined?',
+                'sessionId': first['sessionId']}, headers=self.headers).json()
+            followup = self.http.post('/ask', json={'repoId': self.repo, 'query': 'Who calls it?',
+                'sessionId': missing['sessionId']}, headers=self.headers).json()
+            self.assertEqual(followup['status'], 'ambiguous')
+
+    def test_malformed_python_source_is_reported_without_generation(self):
+        source = self.root / 'bad.py'
+        source.write_text('def x(:\n    pass\n')
+        item = {'name': 'bad.py', 'path': 'bad.py', 'sourceHash': hashlib.sha256(source.read_bytes()).hexdigest(),
+            'startLine': 1, 'endLine': 2, 'reason': 'Requested file: bad.py'}
+        with patch.object(api, 'search_code', return_value={'mode': 'literal', 'status': 'found',
+                'results': [item], 'warning': None}), patch('answers.urlopen') as model:
+            answer = self.http.post('/ask', json={'repoId': self.repo, 'query': 'Explain bad.py'},
+                headers=self.headers).json()
+        model.assert_not_called()
+        self.assertEqual(answer['answerMode'], 'syntax-error')
+        self.assertIn('syntax error', answer['answer'])
+
     def test_python_call_followup_uses_current_definition_when_graph_has_no_edges(self):
         source = self.root / 'handler.py'
         source.write_text('def handle(value):\n    if value:\n        raise ValueError("bad")\n    fallback()\n    return hidden()\n')
@@ -245,6 +283,27 @@ class RuntimeApiTests(unittest.TestCase):
             api._run_index_job(first["jobId"], self.repo, str(self.root))
         self.assertEqual(api.get_job(first["jobId"])["state"], "completed")
         self.assertEqual(api.get_job(first["jobId"])["result"]["fileCount"], 1)
+
+    def test_queued_full_rebuild_upgrades_refresh(self):
+        first = api._enqueue_job(self.repo, False, BackgroundTasks())
+        rebuild = api._enqueue_job(self.repo, True, BackgroundTasks())
+        self.assertEqual(rebuild['jobId'], first['jobId'])
+        self.assertTrue(api._JOBS[first['jobId']]['full'])
+        store = Mock()
+        store.publish.return_value = {'files_indexed': 1, 'files_skipped': 0, 'chunk_count': 1,
+            'graph': {'graph': {}, 'graph_snapshot_id': 'stage'}, 'activeSnapshotId': 'a' * 32}
+        with patch.object(api, 'SnapshotStore', return_value=store), patch.object(api, 'get_qdrant_client'):
+            api._run_index_job(first['jobId'], self.repo, str(self.root))
+        self.assertTrue(store.publish.call_args.kwargs['full'])
+
+    def test_full_rebuild_waits_behind_running_refresh(self):
+        refresh = api._enqueue_job(self.repo, False, BackgroundTasks())
+        api._JOBS[refresh['jobId']]['state'] = api.JobState.RUNNING
+        rebuild = api._enqueue_job(self.repo, True, BackgroundTasks())
+        self.assertNotEqual(rebuild['jobId'], refresh['jobId'])
+        self.assertTrue(api._JOBS[rebuild['jobId']]['full'])
+        repeated = api._enqueue_job(self.repo, True, BackgroundTasks())
+        self.assertEqual(repeated['jobId'], rebuild['jobId'])
 
     def test_failed_and_timed_out_jobs_are_failed_with_safe_errors_and_retry(self):
         for error in (RuntimeError("private-error"), TimeoutError("private-timeout")):

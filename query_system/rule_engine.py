@@ -132,7 +132,7 @@ class _Analysis:
         return self.helper.read(sql, args)
 
     def scoped(self, path):
-        if path is not None and Path(path).suffix not in LANGUAGES:
+        if path is not None and (Path(path).suffix not in LANGUAGES or Path(path).suffix == '.py'):
             raise _Outcome("unsupported", "Rule graph/signature capabilities are only indexed for JS/TS")
 
     def merge(self, evidence):

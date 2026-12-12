@@ -470,6 +470,20 @@ def answer_question(root, query, retrieval, memory_context="", preferences=""):
     if not evidence:
         response["answer"] = "I couldn't find current repository evidence for this question. Try a function or filename, or refresh the repository index."
         return response
+    for item in results:
+        if item['path'].endswith('.py'):
+            try:
+                ast.parse((Path(root) / item['path']).read_text(encoding='utf-8'))
+            except (SyntaxError, UnicodeError) as error:
+                response.update(status='partial', answerMode='syntax-error',
+                    answer=f"{item['path']} has a Python syntax error near line {error.lineno if isinstance(error, SyntaxError) else item['startLine']}. I cannot verify how this file behaves until it parses successfully.",
+                    warning='The cited Python source has a syntax error.')
+                return response
+            except OSError:
+                response.update(status='not_found', results=[], citations=[],
+                    answer='The cited Python source is unavailable. Refresh the repository index.',
+                    warning='Source changed during answer verification.')
+                return response
     from verified_branches import explain_branch
     branch_review = (explain_branch(query, evidence) if len(results)==1
                      and retrieval.get('status') != 'ambiguous' else None)
@@ -484,6 +498,15 @@ def answer_question(root, query, retrieval, memory_context="", preferences=""):
         for i, item in enumerate(results))
     if retrieval.get('status') == 'ambiguous':
         response['answer'] = 'Several source definitions match. Use a qualified symbol name or a file filter.\n\n' + fallback
+        return response
+    if (retrieval.get('mode') == 'graph' and retrieval.get('intent') == 'impact'
+            and results and all(item.get('graphVerified') for item in results)):
+        lines = [f"[{index}] `{item['name']}` ({item['path']}:{item['startLine']}-{item['endLine']})"
+                 for index, item in enumerate(results, 1)]
+        response.update(answer='Verified static dependency paths show these symbols may be affected by a change:\n'
+                        + '\n'.join(lines)
+                        + '\nStatic references do not establish that a runtime behavior will change or break.',
+                        answerMode='verified-static-impact')
         return response
     if failure_question(query) and len(results) == 1 and results[0]['path'].endswith('.py'):
         try:

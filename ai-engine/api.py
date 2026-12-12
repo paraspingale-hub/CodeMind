@@ -221,12 +221,18 @@ def _enqueue_job(repo_id: str, full: bool, background_tasks: BackgroundTasks | N
     if not entry:
         raise HTTPException(status_code=404, detail=f"Repo '{repo_id}' not registered")
     with _JOBS_LOCK:
-        for job in _JOBS.values():
-            if job["repoId"] == repo_id and job["state"] in (JobState.QUEUED, JobState.RUNNING):
-                return {"jobId": job["id"], "state": job["state"].value}      # coalesce duplicates
+        pending = [job for job in _JOBS.values() if job["repoId"] == repo_id
+                   and job["state"] in (JobState.QUEUED, JobState.RUNNING)]
+        queued = next((job for job in pending if job["state"] == JobState.QUEUED), None)
+        if queued:
+            queued["full"] = queued.get("full", False) or full
+            return {"jobId": queued["id"], "state": queued["state"].value}
+        running = next(iter(pending), None)
+        if running and (not full or running.get("full", False)):
+            return {"jobId": running["id"], "state": running["state"].value}
         job_id = uuid.uuid4().hex
         _JOBS[job_id] = {"id": job_id, "repoId": repo_id, "state": JobState.QUEUED,
-                         "error": None, "result": None, "createdAt": time.time()}
+                         "error": None, "result": None, "full": full, "createdAt": time.time()}
         finished = sorted((j for j in _JOBS.values() if j["state"] in (JobState.COMPLETED, JobState.FAILED)),
                           key=lambda j: j["createdAt"])
         for old in finished[:max(0, len(_JOBS) - _MAX_JOBS)]:
@@ -241,7 +247,9 @@ def _enqueue_job(repo_id: str, full: bool, background_tasks: BackgroundTasks | N
 def _run_index_job(job_id: str, repo_id: str, root_path: str, full_reindex: bool = False) -> None:
     with _INDEX_RUN_LOCK:
         job = _JOBS[job_id]
-        job["state"], job["startedAt"] = JobState.RUNNING, time.time()
+        with _JOBS_LOCK:
+            job["state"], job["startedAt"] = JobState.RUNNING, time.time()
+            full_reindex = job.get("full", full_reindex)
         store = None
         try:
             store = SnapshotStore(root_path,repo_id,DEFAULT_DATA_DIR)
@@ -980,9 +988,13 @@ def _ask(req):
                     'warning': 'Refreshing the index will not add support for this file type.'}
     active = SnapshotStore(root, req.repoId, DEFAULT_DATA_DIR).active() or {}
     followup = is_followup(req.query)
+    explicit = plan_query(req.query).reference
+    named_target = explicit and explicit.lower() not in {'it', 'its', 'this', 'that', 'them', 'their'}
     if run:
         run.cache_allowed = not followup
     context = ChatWindow.context(req.repoId, session_id, root, active.get('id')) if followup else {'status': 'not_needed', 'topics': '', 'turn': None}
+    if named_target:
+        context = {'status': 'not_needed', 'topics': '', 'turn': None}
     deictic = bool(re.search(r'\b(?:it|its|their|them|that|this)\b', req.query, re.I))
     if followup and (context['status'] == 'stale' or context['turn'] and context['turn']['target'] is None):
         return {'mode': 'clarification', 'results': [], 'citations': [], 'warning': None,
@@ -1065,6 +1077,9 @@ def _ask(req):
             memory.observe_question(_redact_secrets(req.query))
         except (ValueError, OSError, sqlite3.Error):
             logger.warning('Question counter unavailable')
+    if result.get('status') == 'not_found' and retrieval.get('synchronization', {}).get('fresh', True):
+        ChatWindow.record(req.repoId, session_id, question=req.query, answer='', redact=_redact_secrets,
+                          snapshot_id=retrieval.get('knowledgeSnapshotId'))
     if result.get('status') not in ('stale_index', 'error') and result.get('answer') and result.get('results'):
         unique = {(row.get('name'), row.get('path')) for row in result['results'] if row.get('name') and row.get('path')}
         target = context['turn']['target'] if deictic and context['turn'] and context['turn']['target'] else None

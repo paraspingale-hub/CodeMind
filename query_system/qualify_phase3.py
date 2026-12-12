@@ -23,13 +23,14 @@ from time import perf_counter
 from unittest.mock import patch
 
 from query_system.qualify_stabilization import (
-    PROJECT, FaissClient, GenerationBudget, HybridLimits, HybridQueryRequest,
-    PresentationSafety, QueryRequest, SnapshotStore, api, answers, build_graph,
+    PROJECT, FaissClient, HybridQueryRequest, PresentationSafety, QueryRequest, SnapshotStore, api, answers, build_graph,
     config, copy_text, existing_api_channels, incremental, index_directory,
     inventory_digest, latency, progress, repository_id, run_hybrid, verify_graph,
 )
 from query_system.qualify_stabilization_live import graph_labels, local_status
 from query_system.local_ollama import LocalOllama
+from query_system.generation_contracts import GenerationBudget
+from query_system.hybrid_contracts import HybridLimits
 from query_system.query_understanding import parse_question
 
 DATASET = PROJECT / "query_system/benchmarks/phase3_cases.json"

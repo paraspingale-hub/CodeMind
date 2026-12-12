@@ -91,8 +91,12 @@ export {create as maker};
         broken = self.parse("function broken( {", ".js")
         self.assertEqual(broken.status, "partial")
         self.assertTrue(broken.diagnostics)
-        with self.assertRaisesRegex(ValueError, "Unsupported"):
-            self.parse("x", ".py")
+        python = self.parse("def inspect():\n    return check()\n", ".py")
+        self.assertEqual(python.status, "parsed")
+        self.assertEqual(python.symbols[0]["name"], "inspect")
+        self.assertTrue(any(ref["kind"] == "call" for ref in python.references))
+        malformed = self.parse("def broken(:\n    pass\n", ".py")
+        self.assertTrue(any(item["kind"] == "syntax_error" for item in malformed.diagnostics))
 
     def test_dynamic_import_namespace_and_default_export(self):
         parsed = self.parse("""import * as api from 'pkg';

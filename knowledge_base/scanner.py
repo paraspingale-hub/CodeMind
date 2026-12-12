@@ -24,6 +24,7 @@ from knowledge_base.identity import file_id, repository_id
 from knowledge_base.metadata import SCHEMA_VERSION, ensure_schema, begin_snapshot, finish_snapshot
 DEFAULT_MAX_BYTES = 1_000_000
 SOURCE_EXTENSIONS = {
+    ".py": "python",
     ".js": "javascript", ".jsx": "javascript", ".mjs": "javascript",
     ".cjs": "javascript", ".ts": "typescript", ".tsx": "typescript",
     ".mts": "typescript", ".cts": "typescript",

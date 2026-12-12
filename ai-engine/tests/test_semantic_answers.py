@@ -230,6 +230,32 @@ class SemanticTests(unittest.TestCase):
         self.file.write_text('changed')
         self.assertEqual(self.search('who calls validateToken?')['results'], [])
 
+    def test_python_cross_file_callers_impact_and_incremental_update(self):
+        (self.root / 'auth.py').write_text('def verify_token(token):\n    return token\n')
+        routes = self.root / 'routes.py'
+        routes.write_text('from auth import verify_token\ndef current_user(token):\n    return verify_token(token)\ndef dashboard(token):\n    return current_user(token)\n')
+        with patch('indexer.get_qdrant_client', return_value=self.client), \
+                patch('indexer.embed_texts', side_effect=lambda texts: [[1.0]+[0.0]*383 for _ in texts]), \
+                patch('indexer.get_embedding_model'):
+            index_directory(str(self.root), repo_id=self.repo_id, data_dir=str(self.data), build_graph=False)
+        build_graph(self.root, data_dir=self.data)
+        callers = self.search('Who calls verify_token?')
+        self.assertEqual([row['name'] for row in callers['results']], ['current_user'])
+        impact = self.search('What happens if I modify verify_token?')
+        self.assertEqual({row['name'] for row in impact['results']}, {'current_user', 'dashboard'})
+        from answers import answer_question
+        with patch('answers.urlopen', side_effect=AssertionError('Static impact must not use a model')):
+            explanation = answer_question(self.root, 'What breaks if I change verify_token?', impact)
+        self.assertEqual(explanation['answerMode'], 'verified-static-impact')
+        self.assertIn('may be affected', explanation['answer'])
+        self.assertIn('do not establish', explanation['answer'])
+        routes.write_text('from auth import verify_token\ndef new_user(token):\n    return verify_token(token)\n')
+        build_graph(self.root, data_dir=self.data)
+        self.assertEqual([row['name'] for row in self.search('Who calls verify_token?')['results']], ['new_user'])
+        routes.write_text('from auth import verify_token\ndef new_user(verify_token):\n    return verify_token("local")\n')
+        build_graph(self.root, data_dir=self.data)
+        self.assertEqual(self.search('Who calls verify_token?')['results'], [])
+
     def test_http_auth_and_unknown_repo(self):
         from fastapi.testclient import TestClient
         with patch.object(api, '_SESSION_TOKEN', 'test-token'):

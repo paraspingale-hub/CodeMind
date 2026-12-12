@@ -213,7 +213,10 @@ class HybridRetriever:
                 if self._matches(result,filters): results.append(result)
             except (ValueError,OSError):
                 self.warnings.append('Some exact definitions changed. Refresh the repository index.')
-        # Python has syntax-aware chunks, but no invented resolved graph symbols.
+        # Older snapshots only have Python chunk contexts. Current snapshots
+        # expose Python definitions through the persistent syntax graph above.
+        if results:
+            return results
         scope,args = restrictions({'files':'x.path','languages':'x.language','symbolTypes':'x.symbol_kind','modules':'x.module'})
         contexts = self._read(f'''SELECT x.*,c.symbol_id FROM chunk_context x JOIN code_chunks c ON c.id=x.id
             JOIN index_snapshots s ON s.id=c.snapshot_id WHERE x.repo_id=? AND s.state='ready'

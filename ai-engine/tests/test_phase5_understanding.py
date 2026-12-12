@@ -251,11 +251,11 @@ class UnderstandingTests(unittest.TestCase):
         result = self.normalize("Find the code in legacy.py and show its callers")
         self.assertEqual(result.intents, ["FEATURE_DISCOVERY", "DIRECT_CALLERS"])
         self.assertEqual(result.requirements[0].support, "supported")
-        self.assertEqual(result.requirements[1].support, "unsupported")
+        self.assertEqual(result.requirements[1].support, "unresolved")
         self.assertEqual(result.status, "partial")
         python = self.normalize("Who calls validate_token in legacy.py?")
-        self.assertEqual(python.entities[0].resolution, "unsupported")
-        self.assertIsNone(python.entities[0].symbol_id)
+        self.assertEqual(python.entities[0].resolution, "resolved")
+        self.assertIsNotNone(python.entities[0].symbol_id)
 
     def test_workflow_and_behavior_requirements_are_limitation_aware(self):
         workflow = self.normalize("Explain the login workflow")

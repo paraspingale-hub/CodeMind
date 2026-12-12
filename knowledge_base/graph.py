@@ -141,7 +141,7 @@ def build_graph(repo_root: str | Path, *, data_dir: str | Path | None = None,
         for symbol in symbols:
             symbols_by_file[symbol["relative_path"]].append(symbol)
 
-        semantic = _semantic_pass(root, source_files, configs)
+        semantic = _semantic_pass(root, [file for file in source_files if not file.endswith('.py')], configs)
         # Refuse to publish relationships if the disk changed after scanning.
         for row in included:
             if row["content_sha256"]:
@@ -304,6 +304,58 @@ def build_graph(repo_root: str | Path, *, data_dir: str | Path | None = None,
             elif kind != "reference":
                 unresolved_ref(source_node, relationship, event.get("expression"),
                                "target_not_uniquely_indexed", file, start, end, line)
+
+        python_files = {file for file in module_nodes if file.endswith('.py')}
+        python_symbols = defaultdict(list)
+        for symbol in symbols:
+            if symbol['relative_path'] in python_files:
+                python_symbols[(symbol['relative_path'], symbol['name'])].append(symbol)
+        for file in python_files:
+            imports = {}
+            refs = db.execute('''SELECT * FROM syntax_references WHERE repository_id=?
+                AND relative_path=? ORDER BY start_byte''', (repo_id, file)).fetchall()
+            for ref in refs:
+                if ref['kind'] == 'import':
+                    metadata = json.loads(ref['metadata_json'])
+                    module = metadata.get('module')
+                    if module:
+                        level = metadata.get('level', 0)
+                        if level > len(Path(file).parts) - 1:
+                            continue
+                        base = Path(file).parent
+                        for _ in range(max(0, level - 1)):
+                            base = base.parent
+                        target = (base / (module.replace('.', '/') + '.py')).as_posix() if level else module.replace('.', '/') + '.py'
+                        if not target.startswith('../'):
+                            imports[ref['expression']] = (target, metadata.get('imported'))
+            for ref in refs:
+                if ref['kind'] != 'call':
+                    continue
+                expression = ref['expression']
+                source_node = symbol_nodes.get(ref['scope_symbol_id'])
+                if source_node is None:
+                    continue
+                if json.loads(ref['metadata_json']).get('shadowed'):
+                    unresolved_ref(source_node, 'CALLS', expression, 'python_name_shadowed',
+                                   file, ref['start_byte'], ref['end_byte'], ref['start_line'])
+                    continue
+                target_file, target_name = imports.get(expression, (file, expression))
+                if expression.startswith('self.'):
+                    target_name = expression.split('.', 1)[1]
+                matches = python_symbols.get((target_file, target_name), [])
+                if expression.startswith('self.'):
+                    caller = next((s for s in symbols if s['id'] == ref['scope_symbol_id']), None)
+                    matches = [s for s in matches if caller and s['parent_symbol_id'] == caller['parent_symbol_id']]
+                else:
+                    matches = [s for s in matches if s['parent_symbol_id'] is None]
+                if len(matches) == 1:
+                    edge(source_node, symbol_nodes[matches[0]['id']], 'CALLS', 'resolved',
+                         'python_ast_call', file, ref['start_line'], ref['start_column'],
+                         ref['start_byte'], ref['end_byte'])
+                else:
+                    unresolved_ref(source_node, 'CALLS', expression,
+                                   'python_target_not_uniquely_resolved', file,
+                                   ref['start_byte'], ref['end_byte'], ref['start_line'])
 
         stats = {"nodes": len(nodes), "relationships": len(edges),
                  "resolved": sum(row[5] == "resolved" for row in edges.values()),

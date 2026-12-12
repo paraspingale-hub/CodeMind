@@ -15,10 +15,12 @@ from time import perf_counter
 from unittest.mock import patch
 
 from query_system.qualify_stabilization import (
-    PROJECT, api, answers, config, FaissClient, GenerationBudget, HybridLimits,
-    HybridQueryRequest, LocalOllama, PresentationSafety, QueryRequest, SnapshotStore,
+    PROJECT, api, answers, config, FaissClient, HybridQueryRequest, PresentationSafety, QueryRequest, SnapshotStore,
     existing_api_channels, progress, query_checks, repository_id, run_hybrid,
 )
+from query_system.generation_contracts import GenerationBudget
+from query_system.hybrid_contracts import HybridLimits
+from query_system.local_ollama import LocalOllama
 from query_system.benchmark_execution import latency
 
 
